@@ -10,12 +10,7 @@ MGCS 中控第三方 Python SDK。安装后即可建立 **TCP 客户端**，按�
 pip install mgcs_sdk-*.whl
 ```
 
-通信密钥与客户端身份由 SDK 内部处理，用户一般只需配置中控地址。运行环境需具备 OpenSSL（常见 Linux 发行版通常已预装）。
-
 ## 快速开始
-
-通信密钥与客户端身份由 SDK **内置**，二开用户只需填写中控地址。  
-二次开发权限由中控侧 **license** 校验（未开通二开的机器人会在鉴权阶段失败）。
 
 **推荐：进程内只用一个共享连接**（`get_client`），避免反复 `MGCSClient(...)` 建多条 TCP：
 
@@ -176,46 +171,10 @@ python examples/remote_control_demo.py --host 127.0.0.1 --key <key>
 python examples/call_command_demo.py --key <key> --command /mgcs/bms/bms_state
 ```
 
-## 能力分层
-
-| 层级 | 说明 |
-|------|------|
-| **TCP 传输** | 二进制帧 + AES + CRC + init 鉴权 + 心跳 + request_id 应答关联 |
-| **高层 API** | `remote_control` / `soft_stop` / SLAM / 轮式导航 / BMS / TTS 等 |
-| **通用 `call()`** | 任意 `command` + `data`，覆盖中控全部命令面 |
-
-```text
-第三方 App
-   │  mgcs-sdk
-   └── TCP:8007 ──► MGCS 中控（遥控 / 导航 / 急停 / 状态）
-```
-
-## 客户端身份
-
-公开 SDK 固定使用二开身份连接中控，**不支持**也不暴露手持 App 等其它身份配置。  
-连上后须在约 **3 秒内**完成 `/mgcs/net/init`；SDK 的 `connect()` 已自动处理，并默认维持心跳。
-
 ## 协议摘要
 
 - 端口：`8007`
 - 业务侧可见载荷为 JSON：`{command, msg_type, request_id, data}`
-
-## 原生协议库
-
-协议封包 / 拆包 / 加解密由预编译库 `libmgcs_proto.so`（依赖 OpenSSL 3）提供，随本仓库按架构分发：
-
-```text
-src/mgcs_sdk/tcp/lib/linux-x86_64/libmgcs_proto.so
-src/mgcs_sdk/tcp/lib/linux-aarch64/libmgcs_proto.so
-```
-
-运行时由 `mgcs_sdk.tcp._native` 按平台自动加载。本公开仓库**不包含** native 源码；请直接使用上述预编译库。
-
-打包 wheel（需本机架构对应的 `.so` 已存在）：
-
-```bash
-bash build_wheel.sh
-```
 
 ## msgs
 
